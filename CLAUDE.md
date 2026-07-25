@@ -32,39 +32,66 @@
 - [x] Fix `create_submission` call — missing `test_wide` argument in `main()`
 - [x] Fix model formulas — changed to generic (`choice ~ vars | 0`) across all models
 - [x] Fix mixed logit — moved random parameters before `|` so `ranp` takes effect
-- [ ] Add held-out validation (20% of Cases) — to evaluate models and tune ensemble weights
-- [ ] Add interaction terms (individual chars × ASCs) after `|`
 
-### Phase 1: Fast Models — Verify Pipeline 🔄 IN PROGRESS
+### Phase 1: Pipeline Verified ✅ DONE — Score: 1.296 (LB)
 - [x] Conditional Logit — generic formula (`choice ~ vars | 0`)
 - [x] Random Forest — baseline ML
 - [x] XGBoost — binary classifier with Platt calibration
 - [x] LightGBM — binary classifier with Platt calibration
-- [ ] Mixed Logit — **DEFERRED** (too slow with 8 random params on 86k rows × 40+ min hangs)
+- [x] Verify submission CSV (row count, sum to 1, no NAs)
+- [ ] Mixed Logit — **DEFERRED** (too slow with 8 random params)
 - [ ] Latent Class — **DEFERRED** (test after pipeline works)
-- [ ] Verify submission CSV (row count, sum to 1, no NAs)
 
-### Phase 2: Advanced Models (Deferred)
-- [ ] Mixed Logit — test with fewer random params (Price, CC, GN only) or use `mlogit::mlogit` with `rpar` + low draws
-- [ ] Latent Class Logit — 2–4 classes, test runtime first
-- [ ] Add interaction terms (individual chars × ASCs) in formulas
+---
 
-### Phase 3: ML Tuning
-- [ ] XGBoost — hyperparameter tuning via CV
-- [ ] LightGBM — hyperparameter tuning via CV
-- [ ] Probability calibration — compare isotonic vs Platt scaling via CV log loss
+## Iterative Improvement Plan (2 submissions/day)
 
-### Phase 3: ML Models (Review & Tune)
-- [ ] XGBoost — hyperparameter tuning via CV
-- [ ] LightGBM — hyperparameter tuning via CV
-- [ ] Probability calibration — test isotonic vs Platt scaling via CV log loss
+### Day 1 — Interactions & Weights
 
-### Phase 4: Ensemble & Submission
-- [ ] Optimize ensemble weights via grid search on CV log loss
-- [ ] Retrain all models on full training data with best-found configs
-- [ ] Verify: probabilities sum to 1, no missing values, CSV matches sample
-- [ ] Generate final `submission.csv`
-- [ ] Submit to Kaggle
+**Attempt 1 — Fix weights + incomea:** ✅ SUBMITTED — Score: TBD
+- [x] Ensemble weights: `c(0.25, 0.25, 0.25, 0.25)` — remove 0.3 wasted on CL duplicates
+- [x] CL formula: add `incomea` after `|` (`choice ~ vars | incomea`)
+- Branch: `day1-attempt1-fix-weights-incomea`
+
+**Attempt 2 — Add more interactions:**
+- [ ] CL formula: `choice ~ vars | incomea + agea + genderind` (3 vars, 9 params)
+- Branch: `day1-attempt2-more-interactions`
+
+### Day 2 — Optimize Weights & Tune XGB
+
+**Attempt 1 — CV weight grid search:**
+- [ ] Grid search ensemble weights (step 0.1, 0→1) on CV log loss for CL, RF, XGB, LGBM
+- [ ] Use optimal weights
+
+**Attempt 2 — XGBoost tuning:**
+- [ ] Grid: eta∈{0.01,0.05,0.1}, max_depth∈{4,6,8}, subsample∈{0.7,0.8,1.0}, min_child_weight∈{1,3,5}
+- [ ] Select best via CV log loss
+
+### Day 3 — Model Structure & Calibration
+
+**Attempt 1 — XGBoost multiclass:**
+- [ ] Try `multi:softprob` objective on wide-format data (4-class, not binary)
+
+**Attempt 2 — Calibration comparison:**
+- [ ] Compare isotonic regression vs Platt scaling via CV log loss
+- [ ] Test on XGB and LGBM predictions
+
+### Day 4 — Advanced Models (if time)
+
+**Attempt 1 — Mixed Logit with 3 random params:**
+- [ ] Use `mlogit::mlogit` + `rpar` with Price, CC, GN, R=100 draws
+- [ ] Skip if runtime > 15 min
+
+**Attempt 2 — Mixed Logit (alt spec) or final ensemble:**
+- [ ] If ML works: add to ensemble
+- [ ] Or: retrain all with best configs on full data for final submission
+
+---
+
+## Mixed Logit & Latent Class (Deferred)
+- Mixed Logit — test with fewer random params (Price, CC, GN only) via `mlogit::rpar` + low draws
+- Latent Class Logit — 2–4 classes, test runtime first
+- Both skipped during fast pipeline, revisit if time permits
 
 ## File Structure
 ```
@@ -89,7 +116,7 @@ TAE_project/
 - **Calibration**: Critical for log loss; Platt scaling via `glm(y ~ p, family=binomial)` is default
 
 ## Submission Checklist
-- [ ] Probabilities sum to 1 per row (No, Ch1-Ch4)
-- [ ] No missing values
-- [ ] CSV format matching sample_submission2024.csv
-- [ ] File named appropriately for Kaggle upload
+- [x] Probabilities sum to 1 per row (No, Ch1-Ch4)
+- [x] No missing values
+- [x] CSV format matching sample_submission2024.csv
+- [x] File named appropriately for Kaggle upload

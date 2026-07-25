@@ -91,7 +91,7 @@ conditional_logit <- function(train_long, test_long) {
   alt_features <- grep("^(CC|GN|NS|BU|FA|LD|BZ|FC|FP|RP|PP|KA|SC|TS|NV|MA|LB|AF|HU|Price)$", 
                        names(train_long), value = TRUE)
   
-  formula_str <- paste("choice ~", paste(alt_features, collapse = " + "), "| 0")
+  formula_str <- paste("choice ~", paste(alt_features, collapse = " + "), "| incomea")
   formula <- as.formula(formula_str)
   
   model <- suppressWarnings(suppressMessages(mlogit(formula, data = train_mlogit, reflevel = "4")))
@@ -437,8 +437,8 @@ main <- function() {
   lgb_cal_pred[, c("Ch1", "Ch2", "Ch3", "Ch4") := as.data.table(lgb_cal)]
   
   cat("Creating ensemble...\n")
-  pred_list <- list(cl_pred, rf_pred, ml_pred, lc_pred, xgb_cal_pred, lgb_cal_pred)
-  weights <- c(0.15, 0.15, 0.2, 0.1, 0.2, 0.2)
+  pred_list <- list(cl_pred, rf_pred, xgb_cal_pred, lgb_cal_pred)
+  weights <- c(0.25, 0.25, 0.25, 0.25)
   
   ensemble_pred <- ensemble_predictions(pred_list, weights)
   
