@@ -49,14 +49,13 @@
 
 ### Day 1 — Interactions & Weights
 
-**Attempt 1 — Fix weights + incomea:** ✅ SUBMITTED — Score: TBD (in queue)
+**Attempt 1 — Fix weights + incomea:** ✅ SUBMITTED — Score: **1.257** (LB)
 - Fix: CL formula changed from `choice ~ vars | 0` to `choice ~ vars | incomea`
 - Fix: Ensemble reduced from 6 to 4 models, weights equalized to `c(0.25, 0.25, 0.25, 0.25)`
-- Branch: `day1-attempt1-fix-weights-incomea`
+- Tag: `v1.257-day1-attempt1`
 
 **Attempt 2 — Add more interactions:**
 - [ ] CL formula: `choice ~ vars | incomea + agea + genderind` (3 vars, 9 params)
-- Branch: `day1-attempt2-more-interactions`
 
 ### Day 2 — Optimize Weights & Tune XGB
 
@@ -93,6 +92,24 @@
 - Mixed Logit — test with fewer random params (Price, CC, GN only) via `mlogit::rpar` + low draws
 - Latent Class Logit — 2–4 classes, test runtime first
 - Both skipped during fast pipeline, revisit if time permits
+
+## Version Tracking (Git Tags)
+All attempts are committed to `main` and bookmarked with tags for reproducibility.
+
+**Workflow:**
+```
+git checkout main          # start from latest
+# edit Test_1.R → run → submit to Kaggle
+git commit -am "Day N Attempt M: description"
+git tag v{score}-day{N}-attempt{M}
+```
+
+**Tags created so far:**
+| Tag | Score | Changes |
+|---|---|---|
+| `v1.257-day1-attempt1` | 1.257 | Fix weights to 0.25, add incomea to CL formula |
+
+**To view or restore any version:** `git tag` lists all; `git checkout v1.257-day1-attempt1` reproduces it.
 
 ## File Structure
 ```
