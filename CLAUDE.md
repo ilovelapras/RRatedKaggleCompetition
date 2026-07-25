@@ -33,7 +33,8 @@
 - [x] Fix model formulas — changed to generic (`choice ~ vars | 0`) across all models
 - [x] Fix mixed logit — moved random parameters before `|` so `ranp` takes effect
 
-### Phase 1: Pipeline Verified ✅ DONE — Score: 1.296 (LB)
+### Phase 1: Pipeline Verified ✅ DONE — Submission 1 Score: 1.296 (LB)
+- Buggy version: wrong formulas (`choice ~ 0 | vars`), 6-slot ensemble with CL duplicated 3x, broken mixed logit ranp. Score 1.296 = baseline.
 - [x] Conditional Logit — generic formula (`choice ~ vars | 0`)
 - [x] Random Forest — baseline ML
 - [x] XGBoost — binary classifier with Platt calibration
@@ -48,9 +49,9 @@
 
 ### Day 1 — Interactions & Weights
 
-**Attempt 1 — Fix weights + incomea:** ✅ SUBMITTED — Score: TBD
-- [x] Ensemble weights: `c(0.25, 0.25, 0.25, 0.25)` — remove 0.3 wasted on CL duplicates
-- [x] CL formula: add `incomea` after `|` (`choice ~ vars | incomea`)
+**Attempt 1 — Fix weights + incomea:** ✅ SUBMITTED — Score: TBD (in queue)
+- Fix: CL formula changed from `choice ~ vars | 0` to `choice ~ vars | incomea`
+- Fix: Ensemble reduced from 6 to 4 models, weights equalized to `c(0.25, 0.25, 0.25, 0.25)`
 - Branch: `day1-attempt1-fix-weights-incomea`
 
 **Attempt 2 — Add more interactions:**
