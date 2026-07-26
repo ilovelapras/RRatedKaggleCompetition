@@ -138,17 +138,15 @@ mixed_logit <- function(train_long, test_long) {
   
   alt_features <- grep("^(CC|GN|NS|BU|FA|LD|BZ|FC|FP|RP|PP|KA|SC|TS|NV|MA|LB|AF|HU|Price)$", 
                        names(train_long), value = TRUE)
-  rand_vars <- c("Price", "CC", "GN", "NS", "BU", "FA", "LD", "BZ")
+  rand_vars <- c("Price", "CC", "GN")
   rand_vars <- intersect(rand_vars, alt_features)
   
   formula_str <- paste("choice ~", paste(alt_features, collapse = " + "), "| 0")
   formula <- as.formula(formula_str)
   
-  model <- suppressWarnings(suppressMessages(
-    gmnl(formula, data = train_mlogit, model = "mixl", 
-         ranp = setNames(rep("n", length(rand_vars)), rand_vars),
-         panel = TRUE, correlation = FALSE, print.level = 0)
-  ))
+  model <- gmnl(formula, data = train_mlogit, model = "mixl",
+                ranp = setNames(rep("n", length(rand_vars)), rand_vars),
+                R = 100, panel = TRUE, correlation = FALSE, print.level = 0)
   
   test_idx <- test_long[, .I[1], by = .(Case, Task)]$V1
   test_choices <- test_long[test_idx, .(Case, Task, alt)]
@@ -165,34 +163,59 @@ mixed_logit <- function(train_long, test_long) {
   pred_wide
 }
 
-latent_class_logit <- function(train_long, test_long, n_classes = 3) {
+latent_class_logit <- function(train_long, test_long, n_classes = 2) {
   train_mlogit <- prepare_mlogit_data(train_long, add_id = TRUE)
   test_mlogit <- prepare_mlogit_data(test_long, choice_var = NULL, add_id = TRUE)
   
   alt_features <- grep("^(CC|GN|NS|BU|FA|LD|BZ|FC|FP|RP|PP|KA|SC|TS|NV|MA|LB|AF|HU|Price)$", 
                        names(train_long), value = TRUE)
   
-  formula_str <- paste("choice ~", paste(alt_features, collapse = " + "), "| 0")
+  formula_str <- paste("choice ~", paste(alt_features, collapse = " + "), "| 0 | 0 | 0 | incomea")
   formula <- as.formula(formula_str)
   
-  model <- suppressWarnings(suppressMessages(
-    gmnl(formula, data = train_mlogit, model = "lc", Q = n_classes, 
-         panel = TRUE, print.level = 0)
-  ))
+  model <- gmnl(formula, data = train_mlogit, model = "lc", Q = n_classes,
+                panel = TRUE, print.level = 0)
+  
+  coefs <- coef(model)
+  beta1 <- coefs[grep("^class\\.1\\.", names(coefs))]
+  beta2 <- coefs[grep("^class\\.2\\.", names(coefs))]
+  class2_intercept <- coefs["(class)2"]
+  class2_incomea <- coefs["incomea:class2"]
   
   test_idx <- test_long[, .I[1], by = .(Case, Task)]$V1
   test_choices <- test_long[test_idx, .(Case, Task, alt)]
   setorder(test_choices, Case, Task, alt)
   
-  pred <- predict(model, newdata = test_mlogit)
+  test_long_cases <- copy(test_long)
+  test_long_cases[, chid := paste(Case, Task, sep = "_")]
   
-  pred_dt <- data.table(Case = test_choices$Case, Task = test_choices$Task, 
-                        alt = test_choices$alt, prob = as.vector(pred))
+  n_test <- nrow(test_long_cases) / 4
+  full_pred <- matrix(0, nrow = n_test, ncol = 4)
   
-  pred_wide <- dcast(pred_dt, Case + Task ~ alt, value.var = "prob", fill = 0)
-  setnames(pred_wide, c("1", "2", "3", "4"), c("Ch1", "Ch2", "Ch3", "Ch4"))
+  for (i in 1:n_test) {
+    idx <- (i - 1) * 4 + 1:4
+    case_data <- test_long_cases[idx, ]
+    incomea_val <- case_data$incomea[1]
+    
+    class2_util <- class2_intercept + class2_incomea * incomea_val
+    pi2 <- exp(class2_util) / (1 + exp(class2_util))
+    pi1 <- 1 - pi2
+    
+    x_mat <- as.matrix(case_data[, ..alt_features])
+    u1 <- as.vector(x_mat %*% beta1)
+    u2 <- as.vector(x_mat %*% beta2)
+    p1 <- exp(u1) / sum(exp(u1))
+    p2 <- exp(u2) / sum(exp(u2))
+    
+    full_pred[i, ] <- pi1 * p1 + pi2 * p2
+  }
   
-  pred_wide
+  pred_dt <- data.table(Case = test_choices$Case[seq(1, nrow(test_choices), 4)],
+                        Task = test_choices$Task[seq(1, nrow(test_choices), 4)],
+                        Ch1 = full_pred[, 1], Ch2 = full_pred[, 2],
+                        Ch3 = full_pred[, 3], Ch4 = full_pred[, 4])
+  
+  pred_dt
 }
 
 xgboost_model <- function(train_long, test_long, n_folds = 5) {
@@ -395,24 +418,16 @@ main <- function() {
   cat("Running Phase 1: Random Forest...\n")
   rf_pred <- random_forest_model(train_long, test_long)
   
-  # cat("Running Phase 2: Mixed Logit...\n")
-  # ml_pred <- tryCatch({
-  #   mixed_logit(train_long, test_long)
-  # }, error = function(e) {
-  #   cat("Mixed Logit failed:", e$message, "\n")
-  #   cl_pred
-  # })
-  # 
-  # cat("Running Phase 2: Latent Class Logit...\n")
-  # lc_pred <- tryCatch({
-  #   latent_class_logit(train_long, test_long, n_classes = 3)
-  # }, error = function(e) {
-  #   cat("Latent Class Logit failed:", e$message, "\n")
-  #   cl_pred
-  # })
-  cat("Skipping Mixed Logit & Latent Class (slow) — test later\n")
+  cat("Skipping Mixed Logit (too slow — >15 min)\n")
   ml_pred <- cl_pred
-  lc_pred <- cl_pred
+  
+  cat("Running Phase 2: Latent Class Logit...\n")
+  lc_pred <- tryCatch({
+    latent_class_logit(train_long, test_long, n_classes = 2)
+  }, error = function(e) {
+    cat("Latent Class Logit failed:", e$message, "\n")
+    cl_pred
+  })
   
   cat("Running Phase 3: XGBoost...\n")
   xgb_result <- xgboost_model(train_long, test_long, n_folds = 5)
@@ -437,8 +452,8 @@ main <- function() {
   lgb_cal_pred[, c("Ch1", "Ch2", "Ch3", "Ch4") := as.data.table(lgb_cal)]
   
   cat("Creating ensemble...\n")
-  pred_list <- list(cl_pred, rf_pred, xgb_cal_pred, lgb_cal_pred)
-  weights <- c(0.25, 0.25, 0.25, 0.25)
+  pred_list <- list(cl_pred, rf_pred, xgb_cal_pred, lgb_cal_pred, lc_pred)
+  weights <- rep(1/5, 5)
   
   ensemble_pred <- ensemble_predictions(pred_list, weights)
   

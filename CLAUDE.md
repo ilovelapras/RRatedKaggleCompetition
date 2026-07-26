@@ -40,8 +40,8 @@
 - [x] XGBoost — binary classifier with Platt calibration
 - [x] LightGBM — binary classifier with Platt calibration
 - [x] Verify submission CSV (row count, sum to 1, no NAs)
-- [ ] Mixed Logit — **DEFERRED** (too slow with 8 random params)
-- [ ] Latent Class — **DEFERRED** (test after pipeline works)
+- [ ] Mixed Logit — **DEFERRED** (too slow with 8 random params; still slow with 3 params R=100)
+- [x] Latent Class (Q=2) — **IMPLEMENTED** (manual prediction, gmnl has no predict method)
 
 ---
 
@@ -54,8 +54,12 @@
 - Fix: Ensemble reduced from 6 to 4 models, weights equalized to `c(0.25, 0.25, 0.25, 0.25)`
 - Tag: `v1.257-day1-attempt1`
 
-**Attempt 2 — Add more interactions:**
-- [ ] CL formula: `choice ~ vars | incomea + agea + genderind` (3 vars, 9 params)
+**Attempt 2 — Latent Class + ML skip:** ✅ SUBMITTED — Score: **1.253** (LB)
+- CL: `choice ~ vars | incomea` (unchanged)
+- Latent Class (Q=2) added to ensemble: `| 0 | 0 | 0 | incomea` formula, manual prediction
+- Mixed Logit tried with 3 random params (Price, CC, GN), R=100 — skipped (>15 min)
+- Ensemble: expanded from 4 to 5 models (CL, RF, XGB, LGBM, LC), uniform `rep(1/5, 5)`
+- Tag: `v1.253-day1-attempt2`
 
 ### Day 2 — Optimize Weights & Tune XGB
 
@@ -108,6 +112,7 @@ git tag v{score}-day{N}-attempt{M}
 | Tag | Score | Changes |
 |---|---|---|
 | `v1.257-day1-attempt1` | 1.257 | Fix weights to 0.25, add incomea to CL formula |
+| `v1.253-day1-attempt2` | 1.253 | Add Latent Class (Q=2) to ensemble, skip Mixed Logit (slow) |
 
 **To view or restore any version:** `git tag` lists all; `git checkout v1.257-day1-attempt1` reproduces it.
 
@@ -122,6 +127,8 @@ TAE_project/
 ├── sample_submission2024.csv # Submission template
 ├── debug_alt.R               # Debug: reshape + mlogit formula testing
 ├── debug_alt2.R              # Debug: reshape + mlogit formula testing
+├── debug_lc.R                # Debug: latent class gmnl
+├── debug_lc2.R               # Debug: latent class predictions
 └── 3686406.pdf              # Competition rules PDF
 ```
 
