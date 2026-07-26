@@ -33,7 +33,13 @@
 - [x] Fix model formulas — changed to generic (`choice ~ vars | 0`) across all models
 - [x] Fix mixed logit — moved random parameters before `|` so `ranp` takes effect
 
-### Phase 1: Pipeline Verified ✅ DONE — Submission 1 Score: 1.296 (LB)
+---
+
+## Iterative Improvement Plan (2 submissions/day)
+
+### Day 1 — Baseline & Fixes
+
+**Attempt 1 — Pipeline verification:** ✅ SUBMITTED — Score: **1.296** (LB)
 - Buggy version: wrong formulas (`choice ~ 0 | vars`), 6-slot ensemble with CL duplicated 3x, broken mixed logit ranp. Score 1.296 = baseline.
 - [x] Conditional Logit — generic formula (`choice ~ vars | 0`)
 - [x] Random Forest — baseline ML
@@ -43,31 +49,25 @@
 - [ ] Mixed Logit — **DEFERRED** (too slow with 8 random params; still slow with 3 params R=100)
 - [x] Latent Class (Q=2) — **IMPLEMENTED** (manual prediction, gmnl has no predict method)
 
----
-
-## Iterative Improvement Plan (2 submissions/day)
-
-### Day 1 — Interactions & Weights
-
-**Attempt 1 — Fix weights + incomea:** ✅ SUBMITTED — Score: **1.257** (LB)
+**Attempt 2 — Fix weights + incomea:** ✅ SUBMITTED — Score: **1.257** (LB)
 - Fix: CL formula changed from `choice ~ vars | 0` to `choice ~ vars | incomea`
 - Fix: Ensemble reduced from 6 to 4 models, weights equalized to `c(0.25, 0.25, 0.25, 0.25)`
-- Tag: `v1.257-day1-attempt1`
+- Tag: `v1.257-day1-attempt2`
 
-**Attempt 2 — Latent Class + ML skip:** ✅ SUBMITTED — Score: **1.253** (LB)
+### Day 2 — Advanced Models
+
+**Attempt 1 — Latent Class + ML skip:** ✅ SUBMITTED — Score: **1.253** (LB)
 - CL: `choice ~ vars | incomea` (unchanged)
 - Latent Class (Q=2) added to ensemble: `| 0 | 0 | 0 | incomea` formula, manual prediction
 - Mixed Logit tried with 3 random params (Price, CC, GN), R=100 — skipped (>15 min)
 - Ensemble: expanded from 4 to 5 models (CL, RF, XGB, LGBM, LC), uniform `rep(1/5, 5)`
-- Tag: `v1.253-day1-attempt2`
+- Tag: `v1.253-day2-attempt1`
 
-### Day 2 — Optimize Weights & Tune XGB
-
-**Attempt 1 — CV weight grid search:**
+**Attempt 2 — CV weight grid search:**
 - [ ] Grid search ensemble weights (step 0.1, 0→1) on CV log loss for CL, RF, XGB, LGBM
 - [ ] Use optimal weights
 
-**Attempt 2 — XGBoost tuning:**
+**Attempt 3 — XGBoost tuning:**
 - [ ] Grid: eta∈{0.01,0.05,0.1}, max_depth∈{4,6,8}, subsample∈{0.7,0.8,1.0}, min_child_weight∈{1,3,5}
 - [ ] Select best via CV log loss
 
@@ -111,10 +111,11 @@ git tag v{score}-day{N}-attempt{M}
 **Tags created so far:**
 | Tag | Score | Changes |
 |---|---|---|
-| `v1.257-day1-attempt1` | 1.257 | Fix weights to 0.25, add incomea to CL formula |
-| `v1.253-day1-attempt2` | 1.253 | Add Latent Class (Q=2) to ensemble, skip Mixed Logit (slow) |
+| `v1.296-day1-attempt1` | 1.296 | Baseline pipeline: buggy formulas, CL×3 ensemble |
+| `v1.257-day1-attempt2` | 1.257 | Fix weights to 0.25, add incomea to CL formula |
+| `v1.253-day2-attempt1` | 1.253 | Add Latent Class (Q=2) to ensemble, skip Mixed Logit (slow) |
 
-**To view or restore any version:** `git tag` lists all; `git checkout v1.257-day1-attempt1` reproduces it.
+**To view or restore any version:** `git tag` lists all; `git checkout v1.257-day1-attempt2` reproduces it.
 
 ## File Structure
 ```
